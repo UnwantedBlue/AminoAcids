@@ -24,6 +24,9 @@ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidd
 .chip:hover{background:#f1ebdf}
 .chip:focus-visible{outline:3px solid #e8c88a;outline-offset:2px}
 .chip[aria-pressed=true]{background:var(--green);color:#f6f1e4;border-color:var(--green)}
+.chip{position:relative}
+.kb{display:none;position:absolute;top:-7px;right:-4px;min-width:15px;padding:1px 4px;border-radius:4px;background:var(--ink);color:#f6f1e4;font:700 10px/1.25 sans-serif;text-align:center;pointer-events:none}
+@media(hover:hover) and (pointer:fine){.kb{display:block}}
 .chip svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round}
 #status{text-align:center;font-size:17px;margin-top:8px;min-height:1.3em;color:#e3d3b4}
 @media(max-width:600px){.chips{gap:5px}.chip{height:32px;min-width:38px;padding:0 10px;font-size:15px}.sep{height:20px;margin:0 2px}#status{font-size:14px;margin-top:5px}}
@@ -36,7 +39,7 @@ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidd
 <script>
 const W=1318,H=736;
 /* [name, x, y, w, h, tags] - each is a cut-out of the original photo (fg.jpg) */
-const RECTS=[["UU",158,145,96,52,"F L"],["F",266,133,36,34,"F"],["benz",302,123,42,45,"F"],["bar1",260,168,72,11,"F L"],["CUb",264,180,70,36,"L"],["CUc",430,146,100,52,"L"],["L",536,148,38,48,"L"],["L4",578,170,34,26,"L"],["AU",724,148,86,50,"I M"],["I",824,133,36,35,"I"],["bar2",818,168,72,11,"I M"],["I4",888,146,32,22,"I"],["M",824,180,46,36,"M"],["Mpw",886,186,27,30,"M"],["M3",913,188,45,28,"M"],["GU",992,148,88,50,"V"],["V",1094,150,38,46,"V"],["V3",1134,170,34,26,"V"],["UCc",156,262,92,55,"S"],["S",264,268,42,46,"S"],["S1",306,290,50,27,"S"],["CC",434,266,98,48,"P"],["P",538,268,36,46,"P"],["Pring",580,272,76,74,"P"],["AC",726,266,88,50,"T"],["T",826,268,42,46,"T"],["T2",868,290,64,26,"T"],["GC",994,266,94,50,"A"],["A",1100,268,40,46,"A"],["A3",1138,290,50,26,"A"],["UA",156,386,88,48,"Y"],["Y",264,368,38,40,"Y"],["Yring",303,338,45,74,"Y"],["bar3",252,408,70,10,"Y"],["Ypw",270,420,34,34,"Y"],["CA",432,386,90,48,"H Q"],["H",536,368,40,38,"H"],["bar4",532,406,68,10,"H Q"],["Hring",596,364,64,56,"H"],["Q",536,420,44,42,"Q"],["Q5",598,428,78,28,"Q"],["AA",726,386,88,48,"N K"],["N",826,370,42,36,"N"],["bar5",820,406,72,10,"N K"],["N3",892,385,62,25,"N"],["K",826,418,42,36,"K"],["K4",892,428,98,28,"K"],["GA",1000,386,88,48,"D E"],["D",1106,370,36,36,"D"],["bar6",1098,406,70,10,"D E"],["D3",1166,385,64,25,"D"],["E",1106,418,34,36,"E"],["E5",1166,428,78,28,"E"],["UG",148,506,94,52,"C W"],["C",256,493,36,35,"C"],["bar7",248,528,70,12,"C W"],["Cs",318,508,46,26,"C"],["W",256,542,46,38,"W"],["Wpw",304,548,32,30,"W"],["ind",244,612,76,66,"W"],["CGc",426,508,98,50,"R"],["R",536,513,38,45,"R"],["Rg",574,518,50,70,"R"],["AG",722,508,92,50,"S R"],["UCb",828,492,66,36,"S"],["bar8",826,528,72,13,"S R"],["CGb",828,541,70,41,"R"],["GG",1002,508,96,50,"G"],["G",1110,513,40,45,"G"],["G4",1150,534,30,24,"G"]];
+const RECTS=[["UU",158,145,96,52,"F L"],["F",266,133,36,34,"F"],["benz",302,123,42,45,"F"],["bar1",260,168,72,11,"F L"],["CUb",264,180,70,36,"L"],["CUc",430,146,100,52,"L"],["L",536,148,38,48,"L"],["L4",578,170,34,26,"L"],["AU",724,148,86,50,"I M"],["I",824,133,36,35,"I"],["bar2",818,168,72,11,"I M"],["I4",888,146,32,22,"I"],["M",824,180,46,36,"M"],["Mpw",886,186,27,30,"M"],["M3",913,188,45,28,"M"],["GU",992,148,88,50,"V"],["V",1094,150,38,46,"V"],["V3",1134,170,34,26,"V"],["UCc",156,262,92,55,"S"],["S",264,268,42,46,"S"],["S1",306,290,50,27,"S"],["CC",434,266,98,48,"P"],["P",538,268,36,46,"P"],["Pring",580,272,76,74,"P"],["AC",726,266,88,50,"T"],["T",826,268,42,46,"T"],["T2",868,290,64,26,"T"],["GC",994,266,94,50,"A"],["A",1100,268,40,46,"A"],["A3",1138,290,50,26,"A"],["UA",156,386,88,48,"Y pw"],["Y",264,368,38,40,"Y"],["Yring",303,338,45,74,"Y"],["bar3",252,408,70,10,"Y pw"],["Ypw",270,420,34,34,"Y pw"],["CA",432,386,90,48,"H Q"],["H",536,368,40,38,"H"],["bar4",532,406,68,10,"H Q"],["Hring",596,364,64,56,"H"],["Q",536,420,44,42,"Q"],["Q5",598,428,78,28,"Q"],["AA",726,386,88,48,"N K"],["N",826,370,42,36,"N"],["bar5",820,406,72,10,"N K"],["N3",892,385,62,25,"N"],["K",826,418,42,36,"K"],["K4",892,428,98,28,"K"],["GA",1000,386,88,48,"D E"],["D",1106,370,36,36,"D"],["bar6",1098,406,70,10,"D E"],["D3",1166,385,64,25,"D"],["E",1106,418,34,36,"E"],["E5",1166,428,78,28,"E"],["UG",148,506,94,52,"C W pw"],["C",256,493,36,35,"C"],["bar7",248,528,70,12,"C W pw"],["Cs",318,508,46,26,"C"],["W",256,542,46,38,"W"],["Wpw",304,548,32,30,"W pw"],["ind",244,612,76,66,"W"],["CGc",426,508,98,50,"R"],["R",536,513,38,45,"R"],["Rg",574,518,50,70,"R"],["AG",722,508,92,50,"S R"],["UCb",828,492,66,36,"S"],["bar8",826,528,72,13,"S R"],["CGb",828,541,70,41,"R"],["GG",1002,508,96,50,"G"],["G",1110,513,40,45,"G"],["G4",1150,534,30,24,"G"]];
 const stage=document.getElementById('stage'),view=document.getElementById('view');
 function fit(){const w=view.clientWidth,h=view.clientHeight;stage.style.width=Math.floor(Math.min(w,h*W/H))+'px'}
 new ResizeObserver(fit).observe(view);addEventListener('resize',fit);
@@ -52,10 +55,10 @@ const PW='<svg viewBox="0 0 24 24"><path d="M12 3v8M6.5 6.5a8 8 0 1 0 11 0"/></s
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19"/></svg>';
 const FILTERS=[
  ['1','1','MW','1 codon'],['2','2','FYHQNKDEC','2 codons'],['3','3','I','3 codons'],['4','4','VPTAG','4 codons'],
- ['6','6','LSR','6 codons (the dashed boxes)'],'|',
- ['pw',PW,'MWY','Power button'],['esnt','Esnt','MTWVFILK','Essential'],['arom','Arom','FYW','Aromatic'],
- ['ring','Ring','FYWPH','Ring structure'],['nr','-R','LIV','-R'],['oh','?-OH','SYT','?-OH'],['ch','C-(_)H','SC','C-(_)H'],
- ['acid','+Acid','NQDE','+Acid'],['base','Base','HKR','Base'],['ag','0_0','AG','0_0'],['star',STAR,'K','Star mark']
+ ['6','6','LSR','6 codons'],'|',
+ ['pw',PW,'MWY','Start / Stop',['M','pw']],['esnt','Esnt','MTWVFILK','Essential'],['arom','Arom','FYW','Aromatic'],
+ ['ring','Ring','FYWPH','Ring'],['nr','-R','LIV','-R'],['oh','?-OH','SYT','?-OH'],['ch','C-(_)H','SC','C-(_)H'],['sulf','-S','CM','Sulfur'],
+ ['acid','+Acid','NQDE','+Acid'],['base','Base','HKR','Base'],['ag','0_0','AG','0_0'],['star',STAR,'K','Star']
 ];
 const chips=document.getElementById('chips'),status=document.getElementById('status');
 let current=null;
@@ -63,19 +66,34 @@ FILTERS.forEach(f=>{
   if(f==='|'){chips.insertAdjacentHTML('beforeend','<span class="sep"></span>');return}
   const b=document.createElement('button');
   b.className='chip';b.type='button';b.setAttribute('aria-pressed','false');b.dataset.k=f[0];b.innerHTML=f[1];
-  b.title=f[3]+': '+f[2].split('').join(' ');b.setAttribute('aria-label',f[3]);
+  b.title=f[3];b.setAttribute('aria-label',f[3]);
   b.onclick=()=>apply(current===f[0]?null:f[0]);
   chips.appendChild(b);
+});
+/* keyboard shortcuts: key -> filter id */
+const KEYS={'1':'1','2':'2','3':'3','4':'4','6':'6','0':'pw','e':'esnt','r':'nr','o':'arom','\\':'ring','h':'oh','z':'ch','s':'sulf','a':'acid','b':'base','.':'ag','n':'star'};
+Object.entries(KEYS).forEach(([key,id])=>{
+  const c=chips.querySelector('[data-k="'+id+'"]');if(!c)return;
+  c.title+=' ('+key.toUpperCase()+')';
+  c.setAttribute('aria-keyshortcuts',key.toUpperCase());
+  const kb=document.createElement('span');kb.className='kb';kb.textContent=key.toUpperCase();c.appendChild(kb);
+});
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+  const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return;
+  if(e.key==='Escape'){apply(null);return}
+  const id=KEYS[e.key.toLowerCase()];
+  if(id){e.preventDefault();apply(current===id?null:id)}
 });
 fit();
 function apply(k){
   current=k;
-  const f=FILTERS.find(x=>x[0]===k),set=f?new Set(f[2]):null;
+  const f=FILTERS.find(x=>x[0]===k),set=f?new Set(f[4]||f[2].split('')):null;
   document.querySelectorAll('.e').forEach(el=>{
     el.classList.toggle('off',!!set&&!el.dataset.t.split(' ').some(t=>set.has(t)));
   });
   document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.k===k)));
-  status.textContent=f?f[3]+': '+f[2].split('').join(' ')+'  (tap again to show all)':'';
+  status.textContent=f?f[3]+': '+f[2].split('').join(' '):'';
 }
 </script>
 </body>
