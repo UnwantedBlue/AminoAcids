@@ -63,7 +63,7 @@ const FILTERS=[
  ['acid','+Acid','NQDE','+Acid'],['base','Base','HKR','Base'],['ag','0_0','AG','0_0'],['star',STAR,'K','Diamino monocarboxylic']
 ];
 const chips=document.getElementById('chips'),status=document.getElementById('status');
-const active=new Set();
+const active=new Set();let multi=true;
 FILTERS.forEach(f=>{
   if(f==='|'){chips.insertAdjacentHTML('beforeend','<span class="sep"></span>');return}
   const b=document.createElement('button');
@@ -72,8 +72,15 @@ FILTERS.forEach(f=>{
   b.onclick=()=>toggle(f[0]);
   chips.appendChild(b);
 });
+/* multi-select mode switch (on by default) */
+chips.insertAdjacentHTML('beforeend','<span class="sep"></span>');
+{const m=document.createElement('button');
+ m.className='chip';m.type='button';m.dataset.k='multi';m.setAttribute('aria-pressed','true');
+ m.title='Multiple filters';m.setAttribute('aria-label','Multiple filters');
+ m.innerHTML='<svg viewBox="0 0 24 24"><rect x="3" y="3" width="12" height="12" rx="2"/><rect x="9" y="9" width="12" height="12" rx="2"/></svg>';
+ m.onclick=()=>toggle('multi');chips.appendChild(m);}
 /* keyboard shortcuts: key -> filter id */
-const KEYS={'1':'1','2':'2','3':'3','4':'4','6':'6','0':'pw','e':'esnt','r':'nr','o':'arom','\\':'ring','h':'oh','z':'ch','s':'sulf','a':'acid','b':'base','.':'ag','n':'star'};
+const KEYS={'1':'1','2':'2','3':'3','4':'4','6':'6','0':'pw','e':'esnt','r':'nr','o':'arom','\\':'ring','h':'oh','z':'ch','s':'sulf','a':'acid','b':'base','.':'ag','n':'star','m':'multi'};
 Object.entries(KEYS).forEach(([key,id])=>{
   const c=chips.querySelector('[data-k="'+id+'"]');if(!c)return;
   c.title+=' ('+key.toUpperCase()+')';
@@ -88,7 +95,14 @@ addEventListener('keydown',e=>{
   if(id){e.preventDefault();toggle(id)}
 });
 fit();
-function toggle(k){active.has(k)?active.delete(k):active.add(k);render()}
+function toggle(k){
+  if(k==='multi'){
+    multi=!multi;
+    if(!multi&&active.size>1){const last=[...active].pop();active.clear();active.add(last)}
+  }else if(active.has(k)){active.delete(k)}
+  else{if(!multi)active.clear();active.add(k)}
+  render();
+}
 function clearAll(){active.clear();render()}
 function render(){
   const fs=FILTERS.filter(f=>f!=='|'&&active.has(f[0]));
@@ -96,7 +110,7 @@ function render(){
   document.querySelectorAll('.e').forEach(el=>{
     el.classList.toggle('off',fs.length>0&&!el.dataset.t.split(' ').some(t=>set.has(t)));
   });
-  document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(active.has(c.dataset.k))));
+  document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.k==='multi'?multi:active.has(c.dataset.k))));
   status.textContent=fs.length?fs.map(f=>f[3]).join(' + ')+': '+[...new Set(fs.flatMap(f=>f[2].split('')))].join(' '):'';
   if(fs.length>1){
     const x=document.createElement('button');x.type='button';x.className='clr';x.textContent='Clear';x.onclick=clearAll;
