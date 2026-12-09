@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codon sheet</title>
+<style>
+:root{--paper:#e2dacd;--ink:#33301f;--green:#1e5a35}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper)}
+body{min-height:100vh;font-family:'Comic Neue','Comic Sans MS','Chalkboard SE',sans-serif}
+.scroller{overflow-x:auto;padding-bottom:150px}
+.stage{position:relative;width:100%;min-width:860px;max-width:1700px;margin:0 auto;aspect-ratio:1318/736;background:url(bg.jpg) center/100% 100% no-repeat}
+.e{position:absolute;background-image:url(fg.jpg);background-repeat:no-repeat;transition:opacity .35s ease}
+.e.off{opacity:0;pointer-events:none}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:30px 12px 14px;background:linear-gradient(rgba(226,218,205,0),rgba(226,218,205,.97) 36%)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;max-width:980px;margin:0 auto}
+.sep{width:2px;height:26px;background:rgba(80,70,50,.35);margin:0 6px;border-radius:2px}
+.chip{font:700 18px 'Comic Neue','Comic Sans MS','Chalkboard SE',sans-serif;min-width:46px;height:40px;padding:0 14px;border-radius:999px;cursor:pointer;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;
+ background:rgba(255,255,255,.4);border:1.5px solid rgba(70,60,40,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 1px 2px rgba(0,0,0,.15);transition:background .2s,color .2s}
+.chip:hover{background:rgba(255,255,255,.75)}
+.chip:focus-visible{outline:3px solid #2c2a6e;outline-offset:2px}
+.chip[aria-pressed=true]{background:var(--green);color:#f6f1e4;border-color:var(--green)}
+.chip svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round}
+#status{text-align:center;font-size:17px;margin-top:8px;min-height:1.3em;color:#4a4333}
+@media(prefers-reduced-motion:reduce){.e{transition:none}}
+</style>
+</head>
+<body>
+<div class="scroller"><div class="stage" id="stage" role="img" aria-label="Codon table: first two bases, amino acid letters, side chains"></div></div>
+<nav class="dock" aria-label="Filters"><div class="chips" id="chips"></div><div id="status" aria-live="polite"></div></nav>
+<script>
+const W=1318,H=736;
+/* [name, x, y, w, h, tags] - each is a cut-out of the original photo (fg.jpg) */
+const RECTS=[["UU",158,145,96,52,"F L"],["F",266,133,36,34,"F"],["benz",302,123,42,45,"F"],["bar1",260,168,72,11,"F L"],["CUb",264,180,70,36,"L"],["CUc",430,146,100,52,"L"],["L",536,148,38,48,"L"],["L4",578,170,34,26,"L"],["AU",724,148,86,50,"I M"],["I",824,133,36,35,"I"],["bar2",818,168,72,11,"I M"],["I4",888,146,32,22,"I"],["M",824,180,46,36,"M"],["Mpw",886,186,27,30,"M"],["M3",913,188,45,28,"M"],["GU",992,148,88,50,"V"],["V",1094,150,38,46,"V"],["V3",1134,170,34,26,"V"],["UCc",156,262,92,55,"S"],["S",264,268,42,46,"S"],["S1",306,290,50,27,"S"],["CC",434,266,98,48,"P"],["P",538,268,36,46,"P"],["Pring",580,272,76,74,"P"],["AC",726,266,88,50,"T"],["T",826,268,42,46,"T"],["T2",868,290,64,26,"T"],["GC",994,266,94,50,"A"],["A",1100,268,40,46,"A"],["A3",1138,290,50,26,"A"],["UA",156,386,88,48,"Y"],["Y",264,368,38,40,"Y"],["Yring",303,338,45,74,"Y"],["bar3",252,408,70,10,"Y"],["Ypw",270,420,34,34,"Y"],["CA",432,386,90,48,"H Q"],["H",536,368,40,38,"H"],["bar4",532,406,68,10,"H Q"],["Hring",596,364,64,56,"H"],["Q",536,420,44,42,"Q"],["Q5",598,428,78,28,"Q"],["AA",726,386,88,48,"N K"],["N",826,370,42,36,"N"],["bar5",820,406,72,10,"N K"],["N3",892,385,62,25,"N"],["K",826,418,42,36,"K"],["K4",892,428,98,28,"K"],["GA",1000,386,88,48,"D E"],["D",1106,370,36,36,"D"],["bar6",1098,406,70,10,"D E"],["D3",1166,385,64,25,"D"],["E",1106,418,34,36,"E"],["E5",1166,428,78,28,"E"],["UG",148,506,94,52,"C W"],["C",256,493,36,35,"C"],["bar7",248,528,70,12,"C W"],["Cs",318,508,46,26,"C"],["W",256,542,46,38,"W"],["Wpw",304,548,32,30,"W"],["ind",244,612,76,66,"W"],["CGc",426,508,98,50,"R"],["R",536,513,38,45,"R"],["Rg",574,518,50,70,"R"],["AG",722,508,92,50,"S R"],["UCb",828,492,66,36,"S"],["bar8",826,528,72,13,"S R"],["CGb",828,541,70,41,"R"],["GG",1002,508,96,50,"G"],["G",1110,513,40,45,"G"],["G4",1150,534,30,24,"G"]];
+const stage=document.getElementById('stage');
+RECTS.forEach(([n,x,y,w,h,t])=>{
+  const d=document.createElement('div');
+  d.className='e';d.dataset.t=t;d.dataset.n=n;
+  d.style.cssText=`left:${x/W*100}%;top:${y/H*100}%;width:${w/W*100}%;height:${h/H*100}%;`+
+    `background-size:${W/w*100}% ${H/h*100}%;background-position:${x/(W-w)*100}% ${y/(H-h)*100}%`;
+  stage.appendChild(d);
+});
+
+const PW='<svg viewBox="0 0 24 24"><path d="M12 3v8M6.5 6.5a8 8 0 1 0 11 0"/></svg>';
+const STAR='<svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19"/></svg>';
+const FILTERS=[
+ ['1','1','MW','1 codon'],['2','2','FYHQNKDEC','2 codons'],['3','3','I','3 codons'],['4','4','VPTAG','4 codons'],
+ ['6','6','LSR','6 codons (the dashed boxes)'],'|',
+ ['pw',PW,'MWY','Power button'],['esnt','Esnt','MTWVFILK','Essential'],['arom','Arom','FYW','Aromatic'],
+ ['ring','Ring','FYWPH','Ring structure'],['nr','-R','LIV','-R'],['oh','?-OH','SYT','?-OH'],['ch','C-(_)H','SC','C-(_)H'],
+ ['acid','+Acid','NQDE','+Acid'],['base','Base','HKR','Base'],['ag','0_0','AG','0_0'],['star',STAR,'K','Star mark']
+];
+const chips=document.getElementById('chips'),status=document.getElementById('status');
+let current=null;
+FILTERS.forEach(f=>{
+  if(f==='|'){chips.insertAdjacentHTML('beforeend','<span class="sep"></span>');return}
+  const b=document.createElement('button');
+  b.className='chip';b.type='button';b.setAttribute('aria-pressed','false');b.dataset.k=f[0];b.innerHTML=f[1];
+  b.title=f[3]+': '+f[2].split('').join(' ');b.setAttribute('aria-label',f[3]);
+  b.onclick=()=>apply(current===f[0]?null:f[0]);
+  chips.appendChild(b);
+});
+function apply(k){
+  current=k;
+  const f=FILTERS.find(x=>x[0]===k),set=f?new Set(f[2]):null;
+  document.querySelectorAll('.e').forEach(el=>{
+    el.classList.toggle('off',!!set&&!el.dataset.t.split(' ').some(t=>set.has(t)));
+  });
+  document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.k===k)));
+  status.textContent=f?f[3]+': '+f[2].split('').join(' ')+'  (tap again to show all)':'';
+}
+</script>
+</body>
+</html>
